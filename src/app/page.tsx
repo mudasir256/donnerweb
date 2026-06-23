@@ -1,65 +1,176 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import {
+  Users,
+  Calendar,
+  CalendarDays,
+  Moon,
+  Beef,
+  UserCheck,
+  Banknote,
+  AlertCircle,
+} from "lucide-react";
+import { useDonors } from "@/hooks/useDonors";
+import { formatCurrency } from "@/lib/utils";
+import StatCard from "@/components/StatCard";
+import PaymentBadge from "@/components/PaymentBadge";
+import Link from "next/link";
+import { CATEGORY_LABELS, CATEGORY_ROUTES } from "@/types/donor";
+
+export default function DashboardPage() {
+  const { donors } = useDonors();
+
+  const stats = {
+    totalDonors: donors.length,
+    monthly: donors.filter((d) => d.category === "monthly").length,
+    yearly: donors.filter((d) => d.category === "yearly").length,
+    ramzan: donors.filter((d) => d.category === "ramzan").length,
+    qurbani: donors.filter((d) => d.category === "qurbani").length,
+    reference: donors.filter((d) => d.category === "reference").length,
+    totalDonations: donors
+      .filter((d) => d.paymentReceived)
+      .reduce((s, d) => s + d.amount, 0),
+    pendingPayments: donors.filter((d) => !d.paymentReceived).length,
+  };
+
+  const recentDonors = [...donors]
+    .sort(
+      (a, b) =>
+        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    )
+    .slice(0, 8);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div>
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Overview of all donor activities
+        </p>
+      </div>
+
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Total Donors"
+          value={stats.totalDonors}
+          icon={Users}
+          color="green"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <StatCard
+          title="Total Donations"
+          value={formatCurrency(stats.totalDonations)}
+          icon={Banknote}
+          color="blue"
+        />
+        <StatCard
+          title="Pending Payments"
+          value={stats.pendingPayments}
+          icon={AlertCircle}
+          color="red"
+        />
+        <StatCard
+          title="Reference Members"
+          value={stats.reference}
+          icon={UserCheck}
+          color="purple"
+        />
+      </div>
+
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <StatCard
+          title="Monthly Donors"
+          value={stats.monthly}
+          icon={Calendar}
+          color="teal"
+        />
+        <StatCard
+          title="Yearly Donors"
+          value={stats.yearly}
+          icon={CalendarDays}
+          color="amber"
+        />
+        <StatCard
+          title="Ramzan Rashan"
+          value={stats.ramzan}
+          icon={Moon}
+          color="green"
+        />
+        <StatCard
+          title="Qurbani Donors"
+          value={stats.qurbani}
+          icon={Beef}
+          color="blue"
+        />
+        <StatCard
+          title="Reference Members"
+          value={stats.reference}
+          icon={UserCheck}
+          color="purple"
+        />
+      </div>
+
+      <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="border-b border-gray-200 px-6 py-4">
+          <h2 className="text-lg font-semibold text-gray-900">
+            Recent Donors
+          </h2>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        {recentDonors.length === 0 ? (
+          <div className="p-8 text-center text-gray-500">
+            <p>No donors yet.</p>
+            <Link
+              href="/add-donor"
+              className="mt-2 inline-block text-sm text-emerald-600 hover:text-emerald-700"
+            >
+              Add your first donor →
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-gray-100 bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 font-semibold text-gray-700">
+                    Name
+                  </th>
+                  <th className="px-6 py-3 font-semibold text-gray-700">
+                    Category
+                  </th>
+                  <th className="px-6 py-3 font-semibold text-gray-700">
+                    Amount
+                  </th>
+                  <th className="px-6 py-3 font-semibold text-gray-700">
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {recentDonors.map((donor) => (
+                  <tr key={donor.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-3 font-medium text-gray-900">
+                      <Link
+                        href={CATEGORY_ROUTES[donor.category]}
+                        className="hover:text-emerald-600"
+                      >
+                        {donor.donorName}
+                      </Link>
+                    </td>
+                    <td className="px-6 py-3 text-gray-600">
+                      {CATEGORY_LABELS[donor.category]}
+                    </td>
+                    <td className="px-6 py-3 text-gray-700">
+                      {formatCurrency(donor.amount)}
+                    </td>
+                    <td className="px-6 py-3">
+                      <PaymentBadge paid={donor.paymentReceived} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
