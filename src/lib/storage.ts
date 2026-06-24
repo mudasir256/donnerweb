@@ -219,6 +219,102 @@ export function importData(json: string): boolean {
   }
 }
 
+export function normalizeDonorName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function findDonorByNameAndCategory(
+  donorName: string,
+  category: DonorCategory
+): Donor | undefined {
+  const normalized = normalizeDonorName(donorName);
+  return getAllDonors().find(
+    (d) =>
+      d.category === category && normalizeDonorName(d.donorName) === normalized
+  );
+}
+
+export function mergeImportDonor(
+  category: DonorCategory,
+  data: DonorFormData
+): { action: "added" | "updated"; donor: Donor } {
+  const existing = findDonorByNameAndCategory(data.donorName, category);
+  const currentMonth = getCurrentMonth();
+  const now = new Date().toISOString();
+
+  if (!existing) {
+    return { action: "added", donor: addDonor(category, data) };
+  }
+
+  const donors = getAllDonors();
+  const index = donors.findIndex((d) => d.id === existing.id);
+
+  const historyEntry: DonationHistoryEntry = {
+    month: currentMonth,
+    amount: data.amount,
+    status: data.paymentReceived,
+  };
+
+  const historyIndex = existing.history.findIndex(
+    (h) => h.month === currentMonth
+  );
+  const newHistory = [...existing.history];
+  if (historyIndex >= 0) {
+    newHistory[historyIndex] = historyEntry;
+  } else {
+    newHistory.push(historyEntry);
+  }
+
+  const updated: Donor = {
+    ...existing,
+    amount: data.amount,
+    contact: data.contact || existing.contact,
+    address: data.address || existing.address,
+    message: data.message ? `${existing.message ? existing.message + " | " : ""}${data.message}` : existing.message,
+    referenceName: data.referenceName || existing.referenceName,
+    paymentReceived: data.paymentReceived,
+    lastPaidMonth: data.paymentReceived ? currentMonth : existing.lastPaidMonth,
+    history: newHistory,
+    updatedAt: now,
+  };
+
+  donors[index] = updated;
+  saveDonors(donors);
+  return { action: "updated", donor: updated };
+}
+
+export function bulkImportDonors(
+  items: { category: DonorCategory; data: DonorFormData }[]
+): { added: number; updated: number; errors: string[] } {
+  const errors: string[] = [];
+  let added = 0;
+  let updated = 0;
+
+  for (const item of items) {
+    try {
+      if (!item.data.donorName?.trim()) {
+        errors.push("Skipped row with missing donor name");
+        continue;
+      }
+      if (!item.data.amount || item.data.amount <= 0) {
+        errors.push(`Skipped "${item.data.donorName}": invalid amount`);
+        continue;
+      }
+      if (item.category === "reference" && !item.data.referenceName?.trim()) {
+        errors.push(`Skipped "${item.data.donorName}": reference name required`);
+        continue;
+      }
+      const result = mergeImportDonor(item.category, item.data);
+      if (result.action === "added") added++;
+      else updated++;
+    } catch {
+      errors.push(`Failed to import "${item.data.donorName}"`);
+    }
+  }
+
+  return { added, updated, errors };
+}
+
 export function getDashboardStats() {
   const donors = getAllDonors();
   const categories = ["monthly", "yearly", "ramzan", "qurbani", "reference"] as const;

@@ -13,12 +13,14 @@ import {
   FileText,
   Settings,
   Heart,
+  Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/add-donor", label: "Add Donor", icon: UserPlus },
+  { href: "/import", label: "Import Donors", icon: Upload },
   { href: "/monthly", label: "Monthly", icon: Calendar },
   { href: "/yearly", label: "Yearly", icon: CalendarDays },
   { href: "/ramzan", label: "Ramzan Rashan", icon: Moon },
